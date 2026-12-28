@@ -20,6 +20,7 @@ import { button, clear, el } from './components';
 import { lessonPages, shortcutPages, stageNumber, type Page } from './course';
 import { cubePicture } from './cubePicture';
 import { plainText, richText } from './richText';
+import { keepScreenOn } from './wakeLock';
 
 type PlayerState = Extract<AppState, { screen: 'player' }>;
 type StepPage = Extract<Page, { kind: 'step' }>;
@@ -487,9 +488,11 @@ export function mountPlayerScreen(container: HTMLElement, app: App, state: Playe
     if (!playing && move === 0) arrowForNext();
   }
 
+  const letScreenSleep = keepScreenOn();
   return () => {
     disposed = true;
     playing = false;
+    letScreenSleep();
     window.removeEventListener('keydown', onKey);
     view.dispose();
   };

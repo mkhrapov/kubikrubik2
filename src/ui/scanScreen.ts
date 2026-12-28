@@ -8,11 +8,20 @@ import { COLOR_RGB, SCHEMES, SCHEME_LABEL, rgbToCss, type SchemeName } from '../
 import { button, clear, el } from './components';
 import { netCell } from './cubeNet';
 import { richText } from './richText';
+import { keepScreenOn } from './wakeLock';
 
 /** After this long without a result, entering the rest by hand is offered more visibly. */
 const STUCK_MS = 40_000;
 /** Lets the person see the completed picture before moving on. */
 const DONE_PAUSE_MS = 900;
+const MAX_RECORDED = 400;
+
+declare global {
+  interface Window {
+    /** What was read from the frames of the last scan: to reproduce a scan that went wrong. */
+    __lastScan?: FrameObservation[];
+  }
+}
 
 /**
  * The camera screen. There is nothing to press: the person turns the cube
@@ -58,6 +67,7 @@ export function mountScanScreen(container: HTMLElement, app: App): Unmount {
     ),
   );
 
+  const recording: FrameObservation[] = (window.__lastScan = []);
   let session: CameraSession | undefined;
   let scan: LiveScan | undefined;
   let facing: 'environment' | 'user' = 'environment';
@@ -171,6 +181,8 @@ export function mountScanScreen(container: HTMLElement, app: App): Unmount {
 
   /** Outlines the faces found in the latest frame and marks the colors as they were read. */
   function onFrame(frame: FrameObservation): void {
+    if (frame.faces.length > 0) recording.push(frame);
+    if (recording.length > MAX_RECORDED) recording.shift();
     const ctx = overlay.getContext('2d');
     if (!ctx) return;
     const ratio = Math.min(window.devicePixelRatio, 2);
@@ -235,8 +247,10 @@ export function mountScanScreen(container: HTMLElement, app: App): Unmount {
     );
   }
 
+  const letScreenSleep = keepScreenOn();
   return () => {
     disposed = true;
+    letScreenSleep();
     halt();
   };
 }

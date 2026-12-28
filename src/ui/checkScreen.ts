@@ -132,6 +132,8 @@ export function mountCheckScreen(container: HTMLElement, app: App, initial: Chec
       ),
     );
     view = new CubeView(viewport, facelets, faceColors(state.scheme));
+    // Building the solver's tables takes seconds; with luck it is done before anyone asks.
+    if (!solved) solver.initSolver().catch(() => {});
   }
 
   // --- painting the net ---------------------------------------------------------------
